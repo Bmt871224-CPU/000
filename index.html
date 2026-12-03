@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>羽球訓練打卡集點（團隊共用版）</title>
+  <style>
+    :root {
+      --bg: #f6f8f7; --card: #ffffff; --primary: #10b981; --primary-dark: #059669;
+      --primary-light: #d1fae5; --text: #1f2937; --muted: #6b7280; --border: #e5e7eb;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    header { background: #fff; padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 20; }
+    .brand { font-weight: 700; font-size: 17px; color: var(--primary-dark); }
+    .coach-btn { background: #1f2937; color: #fff; border: none; padding: 7px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .container { max-width: 600px; margin: 0 auto; padding: 14px; }
+    .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); border: 1px solid var(--border); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    select, input, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #fff; color: var(--text); }
+    button.btn { background: var(--primary); color: #fff; border: none; padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    button.btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    button.btn-danger { background: #fee2e2; color: var(--danger); border: 1px solid #fecaca; padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .badge { background: var(--primary-light); color: var(--primary-dark); padding: 4px 10px; border-radius: 99px; font-size: 13px; font-weight: 700; }
+    .tabs { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: flex; z-index: 20; }
+    .tab { flex: 1; text-align: center; padding: 10px 4px; font-size: 12px; color: var(--muted); cursor: pointer; font-weight: 600; }
+    .tab.active { color: var(--primary-dark); border-top: 2px solid var(--primary); }
+    .task-item { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #fafafa; }
+    .task-item.done { background: #ecfdf5; border-color: #a7f3d0; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(17, 24, 39, 0.55); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: 18px; width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; padding: 18px; }
+    .pill-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; }
+    .pill { padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: #f9fafb; cursor: pointer; white-space: nowrap; }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .status-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 12px; font-size: 13px; margin-bottom: 12px; }
+    .status-box.offline { background: #fffbeb; border-color: #fde68a; }
+    .small { font-size: 12px; color: var(--muted); }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .img-preview { max-width: 100%; border-radius: 10px; margin-top: 8px; max-height: 180px; object-fit: cover; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">🏸 羽球訓練打卡集點</div>
+  <button class="coach-btn" data-action="open-coach">🛡️ 教練/家長後台</button>
+</header>
+
+<div class="container">
+  <div class="card">
+    <div class="row">
+      <div style="flex:1;">
+        <div class="small" style="margin-bottom:4px;">目前學員</div>
+        <select id="studentSelect"></select>
+      </div>
+      <div style="text-align:right;">
+        <div class="small" style="margin-bottom:4px;">目前累積點數</div>
+        <span class="badge" id="studentPoints">0 點</span>
+      </div>
+    </div>
+    <div class="row mt-2">
+      <button class="btn-outline" style="flex:1;" data-action="toggle-new-student">+ 新增個人學員帳號</button>
+      <input type="date" id="datePicker" style="width:auto;" />
+    </div>
+    <div id="newStudentBox" style="display:none;" class="mt-2">
+      <div class="row">
+        <input type="text" id="newStudentName" placeholder="輸入學員姓名（例如：王小明）" />
+        <button class="btn" data-action="create-student">建立</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="viewTasks"></div>
+  <div id="viewLogs" style="display:none;"></div>
+  <div id="viewRewards" style="display:none;"></div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="tasks">📋 每日訓練</div>
+  <div class="tab" data-tab="logs">📔 訓練日誌</div>
+  <div class="tab" data-tab="rewards">🎁 集點換禮</div>
+</div>
+
+<div class="modal-backdrop" id="coachModal">
+  <div class="modal">
+    <div class="row" style="margin-bottom:12px;">
+      <div>
+        <div style="font-weight:700;font-size:16px;">🛡️ 教練 / 家長訓練與獎勵規劃後台</div>
+        <div class="small">所有修改即時同步至團隊共用雲端</div>
+      </div>
+      <button class="btn-outline" data-action="close-coach">關閉</button>
+    </div>
+
+    <div id="pinGate">
+      <div class="small" style="margin-bottom:6px;">請輸入管理 PIN 碼（預設：1234）</div>
+      <div class="row">
+        <input type="password" id="pinInput" inputmode="numeric" maxlength="4" placeholder="4位數字密碼" />
+        <button class="btn" data-action="verify-pin">進入後台</button>
+      </div>
+    </div>
+
+    <div id="coachPanel" style="display:none;">
+      <div class="pill-tabs" id="coachTabs">
+        <div class="pill active" data-ctab="tasks">1. 訓練功課</div>
+        <div class="pill" data-ctab="review">2. 打卡審核</div>
+        <div class="pill" data-ctab="rewards">3. 獎品規劃</div>
+        <div class="pill" data-ctab="students">4. 學員與票券</div>
+        <div class="pill" data-ctab="system">5. 雲端與系統</div>
+      </div>
+      <div id="coachContent"></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBy_u2lG2o7fqU8aeMFwS00Rz_oBU_2f8s",
+    authDomain: "bmt871224.firebaseapp.com",
+    projectId: "bmt871224",
+    storageBucket: "bmt871224.firebasestorage.app",
+    messagingSenderId: "520280629873",
+    appId: "1:520280629873:web:772467cdf88d3ecc4d71d0",
+    measurementId: "G-W1VWG0EZ1J"
+  };
+
+  const SHARED_COLLECTION = "badminton_team_sync";
+  const SHARED_DOC_ID = "shared_team_v1";
+  const LOCAL_KEY = "bmt_shared_local_v1";
+
+  const defaultState = {
+    pin: "1234",
+    students: [],
+    tasks: [
+      { id: "t1", title: "原地架拍與揮拍 50 下", desc: "注意手肘抬高、轉體帶動發力", points: 10 },
+      { id: "t2", title: "米字步法移動 3 組", desc: "每組 1 分鐘，保持重心壓低與回動", points: 15 },
+      { id: "t3", title: "對牆連續平抽擋 100 球", desc: "訓練手腕控制與反應速度", points: 15 }
+    ],
+    rewards: [
+      { id: "r1", title: "自選運動飲料 1 瓶", cost: 50 },
+      { id: "r2", title: "新握把布 1 個", cost: 80 },
+      { id: "r3", title: "週末看一場羽球公開賽轉播", cost: 120 }
+    ],
+    checkins: {},
+    logs: [],
+    vouchers: [],
+    updatedAt: 0
+  };
+
+  let state = loadLocal();
+  let currentTab = "tasks";
+  let currentCoachTab = "tasks";
+  let selectedStudentId = state.students[0]?.id || "";
+  let selectedDate = new Date().toISOString().slice(0, 10);
+  let cloudConnected = false;
+  let db = null;
+  let sharedDocRef = null;
+  let isApplyingRemote = false;
+
+  function loadLocal() {
+    try {
+      const raw = localStorage.getItem(LOCAL_KEY);
+      if (raw) return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+    } catch (e) {}
+    return structuredClone(defaultState);
+  }
+
+  function saveLocal() {
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  async function saveState(pushCloud = true) {
+    state.updatedAt = Date.now();
+    saveLocal();
+    renderAll();
+    if (pushCloud && cloudConnected && sharedDocRef && !isApplyingRemote) {
+      try { await setDoc(sharedDocRef, state); } catch (err) { console.error("雲端寫入失敗:", err); }
+    }
+  }
+
+  async function initCloud() {
+    try {
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      db = getFirestore(app);
+      sharedDocRef = doc(db, SHARED_COLLECTION, SHARED_DOC_ID);
+
+      await signInAnonymously(auth);
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) return;
+        cloudConnected = true;
+
+        const snap = await getDoc(sharedDocRef);
+        if (snap.exists()) {
+          isApplyingRemote = true;
+          state = { ...structuredClone(defaultState), ...snap.data() };
+          saveLocal();
+          isApplyingRemote = false;
+          renderAll();
+        } else {
+          await setDoc(sharedDocRef, state);
+        }
+
+        onSnapshot(sharedDocRef, (docSnap) => {
+          if (!docSnap.exists()) return;
+          const remote = docSnap.data();
+          if ((remote.updatedAt || 0) > (state.updatedAt || 0)) {
+            isApplyingRemote = true;
+            state = { ...structuredClone(defaultState), ...remote };
+            saveLocal();
+            isApplyingRemote = false;
+            renderAll();
+          }
+        });
+        renderAll();
+      });
+    } catch (err) {
+      cloudConnected = false;
+      renderAll();
+    }
+  }
+
+  function compressImage(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 480;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", 0.65));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function getStudent() {
+    if (!state.students.some(s => s.id === selectedStudentId)) {
+      selectedStudentId = state.students[0]?.id || "";
+    }
+    return state.students.find(s => s.id === selectedStudentId) || null;
+  }
+
+  function renderAll() {
+    document.getElementById("datePicker").value = selectedDate;
+    const sel = document.getElementById("studentSelect");
+    const st = getStudent();
+
+    if (state.students.length === 0) {
+      sel.innerHTML = `<option value="">尚未建立學員（請點下方新增）</option>`;
+      document.getElementById("studentPoints").textContent = "0 點";
+    } else {
+      sel.innerHTML = state.students.map(s =>
+        `<option value="${s.id}" ${s.id === st?.id ? "selected" : ""}>${escapeHtml(s.name)}</option>`
+      ).join("");
+      document.getElementById("studentPoints").textContent = `${st?.points || 0} 點`;
+    }
+
+    renderTasks();
+    renderLogs();
+    renderRewards();
+    if (document.getElementById("coachPanel").style.display !== "none") renderCoachTab();
+  }
+
+  function renderTasks() {
+    const el = document.getElementById("viewTasks");
+    const st = getStudent();
+    if (!st) {
+      el.innerHTML = `<div class="card"><div style="font-weight:600;">👋 歡迎使用羽球訓練打卡集點</div><div class="small mt-2">請先點擊上方「+ 新增個人學員帳號」建立名字，即可開始每日打卡集點並同步至教練後台。</div></div>`;
+      return;
+    }
+    if (state.tasks.length === 0) {
+      el.innerHTML = `<div class="card"><div class="small">目前尚未設定訓練功課，請由教練/家長進入右上角後台新增。</div></div>`;
+      return;
+    }
+    el.innerHTML = state.tasks.map(t => {
+      const key = `${st.id}_${selectedDate}_${t.id}`;
+      const record = state.checkins[key];
+      const statusText = !record ? "未完成" : (record.status === "approved" ? "✅ 已審核給點" : "⏳ 等待教練蓋章");
+      return `
+        <div class="task-item ${record ? "done" : ""}">
+          <div class="row">
+            <div style="font-weight:700;">${escapeHtml(t.title)}</div>
+            <span class="badge">+${t.points} 點</span>
+          </div>
+          <div class="small mt-2">${escapeHtml(t.desc || "")}</div>
+          ${record?.photo ? `<img src="${record.photo}" class="img-preview" />` : ""}
+          <div class="row mt-3">
+            <span class="small" style="font-weight:600;">狀態：${statusText}</span>
+            ${!record ? `
+              <div class="row">
+                <label class="btn-outline" style="cursor:pointer;">
+                  📷 拍照打卡
+                  <input type="file" accept="image/*" style="display:none;" data-checkin-photo="${t.id}" />
+                </label>
+                <button class="btn" data-action="checkin" data-id="${t.id}">直接完成</button>
+              </div>
+            ` : `<button class="btn-outline" data-action="undo-checkin" data-id="${t.id}">取消</button>`}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderLogs() {
+    const el = document.getElementById("viewLogs");
+    const st = getStudent();
+    if (!st) { el.innerHTML = `<div class="card"><div class="small">請先建立或選擇學員帳號。</div></div>`; return; }
+    const myLogs = state.logs.filter(l => l.studentId === st.id);
+    el.innerHTML = `
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:8px;">✍️ 寫下今日訓練心得（${selectedDate}）</div>
+        <textarea id="logNote" rows="3" placeholder="今天練習哪個動作最有心得？遇到什麼困難？"></textarea>
+        <div class="row mt-2">
+          <input type="file" id="logPhoto" accept="image/*" />
+          <button class="btn" data-action="add-log">發布日誌</button>
+        </div>
+      </div>
+      ${myLogs.map(l => `
+        <div class="card">
+          <div class="row">
+            <span style="font-weight:700;">📅 ${l.date}</span>
+            <button class="btn-outline" data-action="del-log" data-id="${l.id}">刪除</button>
+          </div>
+          <div class="mt-2" style="font-size:14px;white-space:pre-wrap;">${escapeHtml(l.note)}</div>
+          ${l.photo ? `<img src="${l.photo}" class="img-preview" />` : ""}
+          ${l.coachReply ? `<div class="status-box mt-2">🏅 <b>教練評語：</b>${escapeHtml(l.coachReply)}</div>` : ""}
+        </div>
+      `).join("") || `<div class="card"><div class="small">目前還沒有訓練日誌紀錄。</div></div>`}
+    `;
+  }
+
+  function renderRewards() {
+    const el = document.getElementById("viewRewards");
+    const st = getStudent();
+    if (!st) { el.innerHTML = `<div class="card"><div class="small">請先建立或選擇學員帳號。</div></div>`; return; }
+    const myVouchers = state.vouchers.filter(v => v.studentId === st.id);
+    el.innerHTML = `
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:8px;">🎁 可兌換獎品清單</div>
+        ${state.rewards.map(r => `
+          <div class="task-item">
+            <div class="row">
+              <div>
+                <div style="font-weight:700;">${escapeHtml(r.title)}</div>
+                <div class="small">需要 ${r.cost} 點</div>
+              </div>
+              <button class="btn" data-action="redeem" data-id="${r.id}">兌換</button>
+            </div>
+          </div>
+        `).join("") || `<div class="small">尚未設定獎品</div>`}
+      </div>
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:8px;">🎟️ 我的兌換票券</div>
+        ${myVouchers.map(v => `
+          <div class="task-item ${v.used ? "done" : ""}">
+            <div class="row">
+              <div>
+                <div style="font-weight:700;">${escapeHtml(v.rewardTitle)}</div>
+                <div class="small">兌換日期：${v.date} ｜ ${v.used ? "✅ 已核銷領取" : "🟡 待教練/家長核銷"}</div>
+              </div>
+            </div>
+          </div>
+        `).join("") || `<div class="small">尚未兌換任何票券</div>`}
+      </div>
+    `;
+  }
+
+  function renderCoachTab() {
+    const box = document.getElementById("coachContent");
+    if (currentCoachTab === "tasks") {
+      box.innerHTML = `
+        <div class="card">
+          <div style="font-weight:700;margin-bottom:8px;">新增訓練項目</div>
+          <input type="text" id="cTaskTitle" placeholder="項目名稱（例如：正手高遠球揮拍 30 下）" />
+          <input type="text" id="cTaskDesc" class="mt-2" placeholder="動作重點提示" />
+          <div class="row mt-2">
+            <input type="number" id="cTaskPts" value="10" placeholder="點數" />
+            <button class="btn" data-action="c-add-task">新增功課</button>
+          </div>
+        </div>
+        ${state.tasks.map(t => `
+          <div class="task-item row">
+            <div><b>${escapeHtml(t.title)}</b> (+${t.points}點)<div class="small">${escapeHtml(t.desc || "")}</div></div>
+            <button class="btn-danger" data-action="c-del-task" data-id="${t.id}">刪除</button>
+          </div>
+        `).join("")}
+      `;
+    } else if (currentCoachTab === "review") {
+      const pendingKeys = Object.keys(state.checkins).filter(k => state.checkins[k].status === "pending");
+      box.innerHTML = `
+        <div style="font-weight:700;margin-bottom:8px;">待審核打卡（${pendingKeys.length} 筆）</div>
+        ${pendingKeys.map(k => {
+          const [sid, dt, tid] = k.split("_");
+          const st = state.students.find(s => s.id === sid);
+          const tk = state.tasks.find(t => t.id === tid);
+          const rec = state.checkins[k];
+          if (!st || !tk) return "";
+          return `
+            <div class="task-item">
+              <div class="row">
+                <div><b>${escapeHtml(st.name)}</b> - ${escapeHtml(tk.title)}<div class="small">${dt} ｜ +${tk.points} 點</div></div>
+                <button class="btn" data-action="c-approve" data-key="${k}">蓋章給點</button>
+              </div>
+              ${rec.photo ? `<img src="${rec.photo}" class="img-preview" />` : ""}
+            </div>
+          `;
+        }).join("") || `<div class="small" style="margin-bottom:12px;">目前沒有待審核的打卡紀錄。</div>`}
+
+        <div style="font-weight:700;margin:12px 0 8px;">學員日誌與教練評語</div>
+        ${state.logs.map(l => {
+          const st = state.students.find(s => s.id === l.studentId);
+          return `
+            <div class="task-item">
+              <div class="small"><b>${escapeHtml(st?.name || "未知學員")}</b> ｜ ${l.date}</div>
+              <div class="mt-2" style="font-size:13px;">${escapeHtml(l.note)}</div>
+              <div class="row mt-2">
+                <input type="text" id="reply_${l.id}" value="${escapeHtml(l.coachReply || "")}" placeholder="輸入教練鼓勵評語..." />
+                <button class="btn" data-action="c-reply-log" data-id="${l.id}">儲存</button>
+              </div>
+            </div>
+          `;
+        }).join("") || `<div class="small">尚無學員日誌</div>`}
+      `;
+    } else if (currentCoachTab === "rewards") {
+      box.innerHTML = `
+        <div class="card">
+          <div style="font-weight:700;margin-bottom:8px;">新增獎勵品項</div>
+          <div class="row">
+            <input type="text" id="cRewTitle" placeholder="獎品名稱" />
+            <input type="number" id="cRewCost" value="50" style="width:90px;" />
+            <button class="btn" data-action="c-add-rew">新增</button>
+          </div>
+        </div>
+        ${state.rewards.map(r => `
+          <div class="task-item row">
+            <div><b>${escapeHtml(r.title)}</b> (${r.cost} 點)</div>
+            <button class="btn-danger" data-action="c-del-rew" data-id="${r.id}">刪除</button>
+          </div>
+        `).join("")}
+      `;
+    } else if (currentCoachTab === "students") {
+      box.innerHTML = `
+        <div style="font-weight:700;margin-bottom:8px;">全體學員名單（共 ${state.students.length} 位）</div>
+        ${state.students.map(s => `
+          <div class="task-item row">
+            <div><b>${escapeHtml(s.name)}</b> ｜ 目前點數：${s.points} 點</div>
+            <div class="row">
+              <button class="btn-outline" data-action="c-add-pts" data-id="${s.id}">+10點</button>
+              <button class="btn-danger" data-action="c-del-stu" data-id="${s.id}">刪除</button>
+            </div>
+          </div>
+        `).join("") || `<div class="small">目前尚無學員</div>`}
+
+        <div style="font-weight:700;margin:12px 0 8px;">票券核銷清單</div>
+        ${state.vouchers.map(v => {
+          const st = state.students.find(s => s.id === v.studentId);
+          return `
+            <div class="task-item row">
+              <div><b>${escapeHtml(st?.name || "")}</b>：${escapeHtml(v.rewardTitle)}<div class="small">${v.date}</div></div>
+              ${v.used ? `<span class="badge">已核銷</span>` : `<button class="btn" data-action="c-use-voucher" data-id="${v.id}">核銷領取</button>`}
+            </div>
+          `;
+        }).join("") || `<div class="small">尚無兌換票券</div>`}
+      `;
+    } else if (currentCoachTab === "system") {
+      box.innerHTML = `
+        <div class="status-box ${cloudConnected ? "" : "offline"}">
+          <div style="font-weight:700;">☁️ 雲端同步狀態（團隊共用模式）</div>
+          <div class="mt-2">
+            ${cloudConnected
+              ? `✅ 已連線至 Firebase 專案（<b>bmt871224</b>），所有手機共用同一份資料庫（<code>${SHARED_DOC_ID}</code>）。`
+              : `⚠️ 目前為本機離線備份模式，請確認網路連線或 Firebase 網域授權。`}
+          </div>
+          <div class="grid-2 mt-3">
+            <button class="btn" data-action="c-force-sync">立即同步雲端</button>
+            <button class="btn-outline" data-action="c-export-json">匯出 JSON 備份</button>
+          </div>
+          <div class="mt-2">
+            <label class="btn-outline" style="display:block;text-align:center;cursor:pointer;">
+              📥 匯入 JSON 備份（將覆蓋並同步至雲端）
+              <input type="file" id="importJsonFile" accept=".json" style="display:none;" />
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="font-weight:700;margin-bottom:6px;">修改教練後台 PIN 碼</div>
+          <div class="row">
+            <input type="text" id="newPinInput" maxlength="4" placeholder="輸入新 4 位數字" />
+            <button class="btn" data-action="c-save-pin">更新密碼</button>
+          </div>
+        </div>
+
+        <div class="card" style="border-color:#fecaca;background:#fef2f2;">
+          <div style="font-weight:700;color:var(--danger);margin-bottom:6px;">全面清空並重新規劃</div>
+          <button class="btn-danger" style="width:100%;" data-action="c-reset-all">清空所有學員與雲端資料</button>
+        </div>
+      `;
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  }
+
+  document.addEventListener("click", async (e) => {
+    const tabEl = e.target.closest("[data-tab]");
+    if (tabEl) {
+      currentTab = tabEl.dataset.tab;
+      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === currentTab));
+      document.getElementById("viewTasks").style.display = currentTab === "tasks" ? "block" : "none";
+      document.getElementById("viewLogs").style.display = currentTab === "logs" ? "block" : "none";
+      document.getElementById("viewRewards").style.display = currentTab === "rewards" ? "block" : "none";
+      return;
+    }
+    const ctabEl = e.target.closest("[data-ctab]");
+    if (ctabEl) {
+      currentCoachTab = ctabEl.dataset.ctab;
+      document.querySelectorAll("[data-ctab]").forEach(p => p.classList.toggle("active", p.dataset.ctab === currentCoachTab));
+      renderCoachTab();
+      return;
+    }
+    const actEl = e.target.closest("[data-action]");
+    if (!actEl) return;
+    const action = actEl.dataset.action;
+    const id = actEl.dataset.id;
+
+    if (action === "toggle-new-student") {
+      const box = document.getElementById("newStudentBox");
+      box.style.display = box.style.display === "none" ? "block" : "none";
+    } else if (action === "create-student") {
+      const name = document.getElementById("newStudentName").value.trim();
+      if (!name) return alert("請輸入學員姓名");
+      const newSt = { id: "s_" + Date.now(), name, points: 0 };
+      state.students.push(newSt);
+      selectedStudentId = newSt.id;
+      document.getElementById("newStudentName").value = "";
+      document.getElementById("newStudentBox").style.display = "none";
+      await saveState();
+    } else if (action === "checkin") {
+      const st = getStudent();
+      if (!st) return;
+      state.checkins[`${st.id}_${selectedDate}_${id}`] = { status: "pending", photo: "" };
+      await saveState();
+    } else if (action === "undo-checkin") {
+      const st = getStudent();
+      if (!st) return;
+      delete state.checkins[`${st.id}_${selectedDate}_${id}`];
+      await saveState();
+    } else if (action === "add-log") {
+      const st = getStudent();
+      const note = document.getElementById("logNote").value.trim();
+      if (!st || !note) return alert("請輸入訓練心得");
+      const fileInput = document.getElementById("logPhoto");
+      let photo = "";
+      if (fileInput.files && fileInput.files[0]) photo = await compressImage(fileInput.files[0]);
+      state.logs.unshift({ id: "l_" + Date.now(), studentId: st.id, date: selectedDate, note, photo, coachReply: "" });
+      await saveState();
+    } else if (action === "del-log") {
+      state.logs = state.logs.filter(l => l.id !== id);
+      await saveState();
+    } else if (action === "redeem") {
+      const st = getStudent();
+      const rew = state.rewards.find(r => r.id === id);
+      if (!st || !rew) return;
+      if (st.points < rew.cost) return alert("目前點數不足喔！");
+      if (!confirm(`確定花費 ${rew.cost} 點兌換「${rew.title}」嗎？`)) return;
+      st.points -= rew.cost;
+      state.vouchers.unshift({ id: "v_" + Date.now(), studentId: st.id, rewardTitle: rew.title, cost: rew.cost, date: selectedDate, used: false });
+      await saveState();
+    } else if (action === "open-coach") {
+      document.getElementById("coachModal").classList.add("open");
+    } else if (action === "close-coach") {
+      document.getElementById("coachModal").classList.remove("open");
+    } else if (action === "verify-pin") {
+      const val = document.getElementById("pinInput").value.trim();
+      if (val === state.pin) {
+        document.getElementById("pinGate").style.display = "none";
+        document.getElementById("coachPanel").style.display = "block";
+        renderCoachTab();
+      } else {
+        alert("PIN 碼錯誤（預設為 1234）");
+      }
+    } else if (action === "c-add-task") {
+      const title = document.getElementById("cTaskTitle").value.trim();
+      const desc = document.getElementById("cTaskDesc").value.trim();
+      const points = parseInt(document.getElementById("cTaskPts").value, 10) || 10;
+      if (!title) return alert("請輸入項目名稱");
+      state.tasks.push({ id: "t_" + Date.now(), title, desc, points });
+      await saveState();
+    } else if (action === "c-del-task") {
+      state.tasks = state.tasks.filter(t => t.id !== id);
+      await saveState();
+    } else if (action === "c-approve") {
+      const key = actEl.dataset.key;
+      const rec = state.checkins[key];
+      if (!rec || rec.status === "approved") return;
+      const [sid, , tid] = key.split("_");
+      const st = state.students.find(s => s.id === sid);
+      const tk = state.tasks.find(t => t.id === tid);
+      rec.status = "approved";
+      if (st && tk) st.points = (st.points || 0) + tk.points;
+      await saveState();
+    } else if (action === "c-reply-log") {
+      const log = state.logs.find(l => l.id === id);
+      if (log) {
+        log.coachReply = document.getElementById(`reply_${id}`).value.trim();
+        await saveState();
+        alert("已儲存教練評語");
+      }
+    } else if (action === "c-add-rew") {
+      const title = document.getElementById("cRewTitle").value.trim();
+      const cost = parseInt(document.getElementById("cRewCost").value, 10) || 50;
+      if (!title) return alert("請輸入獎品名稱");
+      state.rewards.push({ id: "r_" + Date.now(), title, cost });
+      await saveState();
+    } else if (action === "c-del-rew") {
+      state.rewards = state.rewards.filter(r => r.id !== id);
+      await saveState();
+    } else if (action === "c-add-pts") {
+      const st = state.students.find(s => s.id === id);
+      if (st) { st.points = (st.points || 0) + 10; await saveState(); }
+    } else if (action === "c-del-stu") {
+      if (!confirm("確定刪除此學員？")) return;
+      state.students = state.students.filter(s => s.id !== id);
+      await saveState();
+    } else if (action === "c-use-voucher") {
+      const v = state.vouchers.find(x => x.id === id);
+      if (v) { v.used = true; await saveState(); }
+    } else if (action === "c-force-sync") {
+      await saveState(true);
+      alert("已將目前最新資料推送至團隊共用雲端！");
+    } else if (action === "c-export-json") {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `badminton-team-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    } else if (action === "c-save-pin") {
+      const np = document.getElementById("newPinInput").value.trim();
+      if (!/^\d{4}$/.test(np)) return alert("請輸入 4 位數字");
+      state.pin = np;
+      await saveState();
+      alert("PIN 碼已更新！");
+    } else if (action === "c-reset-all") {
+      if (!confirm("確定要清空所有雲端與本機資料嗎？此動作無法復原！")) return;
+      const keepPin = state.pin;
+      state = structuredClone(defaultState);
+      state.pin = keepPin;
+      selectedStudentId = "";
+      await saveState(true);
+      alert("已重置為空白規劃狀態");
+    }
+  });
+
+  document.addEventListener("change", async (e) => {
+    if (e.target.id === "studentSelect") { selectedStudentId = e.target.value; renderAll(); }
+    else if (e.target.id === "datePicker") { selectedDate = e.target.value; renderAll(); }
+    else if (e.target.dataset.checkinPhoto) {
+      const st = getStudent();
+      const tid = e.target.dataset.checkinPhoto;
+      if (st && e.target.files[0]) {
+        const photo = await compressImage(e.target.files[0]);
+        state.checkins[`${st.id}_${selectedDate}_${tid}`] = { status: "pending", photo };
+        await saveState();
+      }
+    } else if (e.target.id === "importJsonFile" && e.target.files[0]) {
+      const text = await e.target.files[0].text();
+      try {
+        const imported = JSON.parse(text);
+        state = { ...structuredClone(defaultState), ...imported };
+        await saveState(true);
+        alert("備份匯入成功，並已同步更新至雲端！");
+      } catch (err) {
+        alert("JSON 檔案格式不正確");
+      }
+    }
+  });
+
+  renderAll();
+  initCloud();
+</script>
+</body>
+</html>
